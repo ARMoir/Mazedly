@@ -10,6 +10,7 @@ using System.Linq;
 using System;
 using Xamarin.Essentials;
 using Android.Content.PM;
+using Android.Views;
 
 namespace Mazedly
 {
@@ -20,6 +21,7 @@ namespace Mazedly
         {
             base.OnCreate(savedInstanceState);
             Xamarin.Essentials.Platform.Init(this, savedInstanceState);
+            this.Window.SetFlags(WindowManagerFlags.KeepScreenOn, WindowManagerFlags.KeepScreenOn);
             // Set our view from the "main" layout resource
             SetContentView(Resource.Layout.activity_main);
 
@@ -134,12 +136,15 @@ namespace Mazedly
 
                     if(Win)
                     {
+                        Display.Clear();
                         MazeView.Text = "WIN!";
                     }
-
-                    Display.Clear();
-                    MazeChar.ForEach(Item => Display.Append(Item));
-                    MazeView.Text = Display.ToString();
+                    else
+                    {
+                        Display.Clear();
+                        MazeChar.ForEach(Item => Display.Append(Item));
+                        MazeView.Text = Display.ToString();
+                    }
 
                 });
             }, null, TimeSpan.Zero, TimeSpan.FromMilliseconds(300));
