@@ -11,12 +11,44 @@ using System;
 using Xamarin.Essentials;
 using Android.Content.PM;
 using Android.Views;
+using Android.Graphics;
+using System.Threading.Tasks;
+using System.Net;
 
 namespace Mazedly
 {
     [Activity(Label = "@string/app_name", Theme = "@style/AppTheme", MainLauncher = true, ScreenOrientation = ScreenOrientation.Portrait)]
     public class MainActivity : AppCompatActivity
     {
+
+        public override bool OnCreateOptionsMenu(IMenu menu)
+        {
+            MenuInflater.Inflate(Resource.Menu.menu_main, menu);
+            return true;
+        }
+
+        public override bool OnOptionsItemSelected(IMenuItem item)
+        {
+            string MenuItem = item.ToString();
+
+            if (MenuItem == "About")
+            {
+                var Version = AppInfo.VersionString;
+                Android.App.AlertDialog.Builder builder = new Android.App.AlertDialog.Builder(this);
+                builder.SetTitle("About Mazedly");
+                builder.SetMessage(Version + (Char)10 + "Created by Alex Moir" + (Char)10 + "Alex@Moir.pw" + (Char)10);
+                Android.App.AlertDialog dialog = builder.Create();
+                dialog.Show();
+            }
+
+            if (MenuItem == "Reset")
+            {
+                Globals.Reset = true;
+            }
+
+            return base.OnOptionsItemSelected(item);
+        }
+
         protected override void OnCreate(Bundle savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
@@ -26,8 +58,13 @@ namespace Mazedly
             SetContentView(Resource.Layout.activity_main);
 
             TextView MazeView = FindViewById<TextView>(Resource.Id.MazeView);
+            RelativeLayout Layout = FindViewById<RelativeLayout>(Resource.Id.Layout);
             Android.Graphics.Typeface Font = Android.Graphics.Typeface.CreateFromAsset(Assets, "PxPlus_TandyNew_225-2y.ttf");
             MazeView.Typeface = Font;
+            Android.Graphics.Color RandomColor = Android.Graphics.Color.ParseColor("#" + (Guid.NewGuid().ToString()).Substring(0, 6));
+            Android.Graphics.Color RandomColorInvert = Android.Graphics.Color.Argb(255, 255 - RandomColor.R, 255 - RandomColor.G, 255 - RandomColor.B);
+            Layout.SetBackgroundColor(RandomColor);
+            MazeView.SetTextColor(RandomColorInvert);
 
             //SizeText
             var metric = Resources.DisplayMetrics;
@@ -45,6 +82,9 @@ namespace Mazedly
             Maze.Build();
 
             bool Win = false;
+            bool BRB = false;
+            bool BLB = false;
+            bool TRB = false;
             int Start = (int)(Globals.MazeList[0].Length);
             int Position = Start + 1;
 
@@ -53,14 +93,69 @@ namespace Mazedly
             List<string> MazeChar = new List<string>();
             MazeChar.AddRange(MazeData.Select(Chars => Chars.ToString()));
 
-            int End = (int)(MazeChar.Count - (Start + 2));
-            MazeChar[End + 1] = "#";
+            int BR = (int)(MazeChar.Count - (Start + 2));
+            int BL = (int)(MazeChar.Count - ((Start * 2) - 2));
+            int TR = (int)((Start * 2) - 3);
+
+            int RanNum = 0;
+            string HTML = "";
+            Random random = new Random();
+            RanNum = random.Next(192, 687);
+            HTML = "&#" + RanNum + ";";
+            string BRL = WebUtility.HtmlDecode(HTML);
+            RanNum = random.Next(192, 687);
+            HTML = "&#" + RanNum + ";";
+            string BLL = WebUtility.HtmlDecode(HTML);
+            RanNum = random.Next(192, 687);
+            HTML = "&#" + RanNum + ";";
+            string TRL = WebUtility.HtmlDecode(HTML);
+
+
+            MazeChar[BR] = BRL;
+            MazeChar[BL] = BLL;
+            MazeChar[TR] = TRL;
+
             MazeChar[Position] = "☺";
 
             var Display = new StringBuilder();
             Display.Clear();
             MazeChar.ForEach(Item => Display.Append(Item));
             MazeView.Text = Display.ToString();
+
+            Action Reseting = () =>
+            {
+                Win = false;
+                BRB = false;
+                BLB = false;
+                TRB = false;
+                MazeView.TextSize = SizeText;
+                Globals.Reset = false;
+                Android.Graphics.Color RandomColor = Android.Graphics.Color.ParseColor("#" + (Guid.NewGuid().ToString()).Substring(0, 6));
+                Android.Graphics.Color RandomColorInvert = Android.Graphics.Color.Argb(255, 255 - RandomColor.R, 255 - RandomColor.G, 255 - RandomColor.B);
+                Layout.SetBackgroundColor(RandomColor);
+                MazeView.SetTextColor(RandomColorInvert);
+
+                Globals.MazeList.Clear();
+                MazeChar.Clear();
+                Display.Clear();
+                Position = Start + 1;
+                MazeData = "";
+                MazeView.Text = "";
+
+                Maze = new Maze(16, 10);
+                Maze.Build();
+
+                Globals.MazeList.ForEach(Item => MazeData = MazeData + Item);
+                MazeChar.AddRange(MazeData.Select(Chars => Chars.ToString()));
+
+                MazeChar[BR] = "§";
+                MazeChar[BL] = "§";
+                MazeChar[TR] = "§";
+
+                MazeChar[Position] = "☺";
+                MazeChar.ForEach(Item => Display.Append(Item));
+                MazeView.Text = Display.ToString();
+            };
 
             SensorSpeed speed = SensorSpeed.Game;
 
@@ -80,14 +175,12 @@ namespace Mazedly
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
 
-                    Console.WriteLine(Globals.Direction);
-
                     if (Globals.Direction == "D")
                     {
                         MazeChar[Position] = " ";
                         Position++;
 
-                        if (MazeChar[Position] != " ")
+                        if (MazeChar[Position] == "╬" || MazeChar[Position] == "║" || MazeChar[Position] == "═")
                         {
                             Position--;
                         }
@@ -97,7 +190,7 @@ namespace Mazedly
                         MazeChar[Position] = " ";
                         Position = Position + Start;
 
-                        if (MazeChar[Position] != " ")
+                        if (MazeChar[Position] == "╬" || MazeChar[Position] == "║" || MazeChar[Position] == "═")
                         {
                             Position = Position - Start;
                         }
@@ -107,7 +200,7 @@ namespace Mazedly
                         MazeChar[Position] = " ";
                         Position--;
 
-                        if (MazeChar[Position] != " ")
+                        if (MazeChar[Position] == "╬" || MazeChar[Position] == "║" || MazeChar[Position] == "═")
                         {
                             Position++;
                         }
@@ -117,7 +210,7 @@ namespace Mazedly
                         MazeChar[Position] = " ";
                         Position = Position - Start;
 
-                        if (MazeChar[Position] != " ")
+                        if (MazeChar[Position] == "╬" || MazeChar[Position] == "║" || MazeChar[Position] == "═")
                         {
                             Position = Position + Start;
                         }
@@ -129,25 +222,44 @@ namespace Mazedly
 
                     MazeChar[Position] = "☺";
 
-                    if (MazeChar[Position] == MazeChar[End])
+                    if (MazeChar[Position] == MazeChar[BR])
+                    {
+                        BRB = true;
+                    }
+                    if (MazeChar[Position] == MazeChar[BL])
+                    {
+                        BLB = true;
+                    }
+                    if (MazeChar[Position] == MazeChar[TR])
+                    {
+                        TRB = true;
+                    }
+                    if (BRB && BLB && TRB)
                     {
                         Win = true;
                     }
 
-                    if(Win)
+                    if (Globals.Reset)
                     {
-                        Display.Clear();
-                        MazeView.Text = "WIN!";
+
+                        Reseting();
+                    }
+
+                    if (Win)
+                    {
+                        Globals.Reset = true;
                     }
                     else
                     {
                         Display.Clear();
+                        MazeView.TextSize = SizeText;
                         MazeChar.ForEach(Item => Display.Append(Item));
                         MazeView.Text = Display.ToString();
                     }
 
                 });
             }, null, TimeSpan.Zero, TimeSpan.FromMilliseconds(300));
+
 
         }
 
@@ -215,11 +327,11 @@ namespace Mazedly
             {
                 if (Y > 0)
                 {
-                    WSAD = "W";
+                    WSAD = "S";
                 }
                 else
                 {
-                    WSAD = "S";
+                    WSAD = "W";
                 }
             }
 
@@ -238,6 +350,7 @@ namespace Mazedly
     {
         public static List<string> MazeList = new List<String>();
         public static string Direction = "";
+        public static bool Reset = false;
     }
 
     public static class Extensions
@@ -277,7 +390,7 @@ namespace Mazedly
 
     public struct RemoveWallAction
     {
-        public Point Neighbour;
+        public System.Drawing.Point Neighbour;
         public CellState Wall;
     }
 
@@ -308,18 +421,18 @@ namespace Mazedly
             set { _cells[x, y] = value; }
         }
 
-        public IEnumerable<RemoveWallAction> GetNeighbours(Point p)
+        public IEnumerable<RemoveWallAction> GetNeighbours(System.Drawing.Point p)
         {
-            if (p.X > 0) yield return new RemoveWallAction { Neighbour = new Point(p.X - 1, p.Y), Wall = CellState.Left };
-            if (p.Y > 0) yield return new RemoveWallAction { Neighbour = new Point(p.X, p.Y - 1), Wall = CellState.Top };
-            if (p.X < _width - 1) yield return new RemoveWallAction { Neighbour = new Point(p.X + 1, p.Y), Wall = CellState.Right };
-            if (p.Y < _height - 1) yield return new RemoveWallAction { Neighbour = new Point(p.X, p.Y + 1), Wall = CellState.Bottom };
+            if (p.X > 0) yield return new RemoveWallAction { Neighbour = new System.Drawing.Point(p.X - 1, p.Y), Wall = CellState.Left };
+            if (p.Y > 0) yield return new RemoveWallAction { Neighbour = new System.Drawing.Point(p.X, p.Y - 1), Wall = CellState.Top };
+            if (p.X < _width - 1) yield return new RemoveWallAction { Neighbour = new System.Drawing.Point(p.X + 1, p.Y), Wall = CellState.Right };
+            if (p.Y < _height - 1) yield return new RemoveWallAction { Neighbour = new System.Drawing.Point(p.X, p.Y + 1), Wall = CellState.Bottom };
         }
 
         public void VisitCell(int x, int y)
         {
             this[x, y] |= CellState.Visited;
-            foreach (var p in GetNeighbours(new Point(x, y)).Shuffle(_rng).Where(z => !(this[z.Neighbour.X, z.Neighbour.Y].HasFlag(CellState.Visited))))
+            foreach (var p in GetNeighbours(new System.Drawing.Point(x, y)).Shuffle(_rng).Where(z => !(this[z.Neighbour.X, z.Neighbour.Y].HasFlag(CellState.Visited))))
             {
                 this[x, y] -= p.Wall;
                 this[p.Neighbour.X, p.Neighbour.Y] -= p.Wall.OppositeWall();
