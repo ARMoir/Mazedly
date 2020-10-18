@@ -46,21 +46,38 @@ namespace Mazedly
                 Globals.Reset = true;
             }
 
+            if (MenuItem == "Invert")
+            {
+                if(Globals.Invert)
+                {
+                    Globals.Invert = false;
+                }
+                else
+                {
+                    Globals.Invert = true;
+                }
+            }
+
             return base.OnOptionsItemSelected(item);
         }
 
         protected override void OnCreate(Bundle savedInstanceState)
         {
+            //Creat Set View
             base.OnCreate(savedInstanceState);
             Xamarin.Essentials.Platform.Init(this, savedInstanceState);
             this.Window.SetFlags(WindowManagerFlags.KeepScreenOn, WindowManagerFlags.KeepScreenOn);
-            // Set our view from the "main" layout resource
             SetContentView(Resource.Layout.activity_main);
 
+            //Get Controls
             TextView MazeView = FindViewById<TextView>(Resource.Id.MazeView);
+            TextView MazeBack = FindViewById<TextView>(Resource.Id.MazeBack);
             RelativeLayout Layout = FindViewById<RelativeLayout>(Resource.Id.Layout);
+
+            //Set Font an Color
             Android.Graphics.Typeface Font = Android.Graphics.Typeface.CreateFromAsset(Assets, "PxPlus_TandyNew_225-2y.ttf");
             MazeView.Typeface = Font;
+            MazeBack.Typeface = Font;
             Android.Graphics.Color RandomColor = Android.Graphics.Color.ParseColor("#" + (Guid.NewGuid().ToString()).Substring(0, 6));
             Android.Graphics.Color RandomColorInvert = Android.Graphics.Color.Argb(255, 255 - RandomColor.R, 255 - RandomColor.G, 255 - RandomColor.B);
             Layout.SetBackgroundColor(RandomColor);
@@ -76,11 +93,15 @@ namespace Mazedly
             double fpc = fw * 100 / ((int)metric.DensityDpi / 10);
             fpc = Math.Round(fpc * 100) / 100;
             int SizeText = (int)fpc * (int)metric.Density;
-            MazeView.TextSize = SizeText;
 
+            MazeView.TextSize = SizeText;
+            MazeBack.TextSize = SizeText;
+
+            //Create Maze
             var Maze = new Maze(16, 10);
             Maze.Build();
 
+            //Set Vars
             bool Win = false;
             bool BRB = false;
             bool BLB = false;
@@ -92,35 +113,35 @@ namespace Mazedly
             Globals.MazeList.ForEach(Item => MazeData = MazeData + Item);
             List<string> MazeChar = new List<string>();
             MazeChar.AddRange(MazeData.Select(Chars => Chars.ToString()));
+            List<string> MazeBackChar = new List<string>(MazeChar);
+            for (int i = 0; i < MazeBackChar.Count; i++)
+            {
+                if (MazeBackChar[i] == "╬" || MazeBackChar[i] == "║" || MazeBackChar[i] == "═")
+                {
+                    MazeBackChar[i] = " ";
+                }
+            }
+
 
             int BR = (int)(MazeChar.Count - (Start + 2));
             int BL = (int)(MazeChar.Count - ((Start * 2) - 2));
             int TR = (int)((Start * 2) - 3);
 
-            int RanNum = 0;
-            string HTML = "";
-            Random random = new Random();
-            RanNum = random.Next(192, 687);
-            HTML = "&#" + RanNum + ";";
-            string BRL = WebUtility.HtmlDecode(HTML);
-            RanNum = random.Next(192, 687);
-            HTML = "&#" + RanNum + ";";
-            string BLL = WebUtility.HtmlDecode(HTML);
-            RanNum = random.Next(192, 687);
-            HTML = "&#" + RanNum + ";";
-            string TRL = WebUtility.HtmlDecode(HTML);
-
-
-            MazeChar[BR] = BRL;
-            MazeChar[BL] = BLL;
-            MazeChar[TR] = TRL;
-
+            //Set Char Position
+            MazeChar[BR] = "§";
+            MazeChar[BL] = "§";
+            MazeChar[TR] = "§";
             MazeChar[Position] = "☺";
 
             var Display = new StringBuilder();
             Display.Clear();
             MazeChar.ForEach(Item => Display.Append(Item));
             MazeView.Text = Display.ToString();
+
+            var DisplayBack = new StringBuilder();
+            DisplayBack.Clear();
+            MazeBackChar.ForEach(Item => DisplayBack.Append(Item));
+            MazeBack.Text = DisplayBack.ToString();
 
             Action Reseting = () =>
             {
@@ -170,7 +191,7 @@ namespace Mazedly
 
             Accelerometer.ReadingChanged += Accelerometer_ReadingChanged;
 
-            var timer = new System.Threading.Timer((e) =>
+            var Timer = new System.Threading.Timer((e) =>
             {
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
@@ -248,6 +269,7 @@ namespace Mazedly
                     if (Win)
                     {
                         Globals.Reset = true;
+                        Toast.MakeText(this, "WIN!", ToastLength.Long).Show();
                     }
                     else
                     {
@@ -258,23 +280,33 @@ namespace Mazedly
                     }
 
                 });
-            }, null, TimeSpan.Zero, TimeSpan.FromMilliseconds(300));
+            }, null, TimeSpan.Zero, TimeSpan.FromMilliseconds(Globals.Speed));
 
+            var SetTimer = new System.Threading.Timer((e) =>
+            {
+                Timer.Change(TimeSpan.Zero, TimeSpan.FromMilliseconds(Globals.Speed));
+
+            }, null, TimeSpan.Zero, TimeSpan.FromMilliseconds(Globals.Speed));
 
         }
 
         void Accelerometer_ReadingChanged(object sender, AccelerometerChangedEventArgs e)
         {
+            //Get Accelerometer Data
             var data = e.Reading;
-
             int X = (int)(data.Acceleration.X * 20);
             int Y = (int)(data.Acceleration.Y * 20);
             int Z = (int)(data.Acceleration.Z * 20);
 
+            //Find Largest
             int xABS = Math.Abs(X);
             int yABS = Math.Abs(Y);
             int zABS = Math.Abs(Z);
 
+            Console.WriteLine("z " + zABS.ToString());
+            Console.WriteLine("y " + yABS.ToString());
+
+            //Account for Orenetation 
             if (zABS > yABS)
             {
                 zABS = 0;
@@ -285,6 +317,46 @@ namespace Mazedly
             }
 
             int Largest = (Math.Max(Math.Max(xABS, yABS), zABS));
+
+            //Set Speed
+            if (Largest > 0)
+            {
+                Globals.Speed = 700;
+            }
+            if (Largest > 2)
+            {
+                Globals.Speed = 600;
+            }
+            if (Largest > 4)
+            {
+                Globals.Speed = 500;
+            }
+            if (Largest > 6)
+            {
+                Globals.Speed = 400;
+            }
+            if (Largest > 8)
+            {
+                Globals.Speed = 300;
+            }
+            if (Largest > 10)
+            {
+                Globals.Speed = 200;
+            }
+            if (Largest > 12)
+            {
+                Globals.Speed = 100;
+            }
+
+            //Invert
+            if(Globals.Invert)
+            {
+                X = X * -1;
+                Y = Y * -1;
+                Z = Z * -1;
+            }
+
+            //Deturmin Direction
             string XYZ = "";
             string WSAD = "";
 
@@ -350,7 +422,9 @@ namespace Mazedly
     {
         public static List<string> MazeList = new List<String>();
         public static string Direction = "";
+        public static int Speed = 300;
         public static bool Reset = false;
+        public static bool Invert = false;
     }
 
     public static class Extensions

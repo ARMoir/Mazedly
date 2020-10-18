@@ -7,6 +7,11 @@
         android:title="Reset"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_invert"
+        android:orderInCategory="100"
+        android:title="Invert"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_about"
         android:orderInCategory="100"
         android:title="About"

@@ -6,11 +6,19 @@
     android:layout_height="match_parent"
     android:id="@+id/Layout" >
     <TextView
-        android:text="Large Text"
+        android:text="Maze"
         android:textAppearance="?android:attr/textAppearanceLarge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:minWidth="25px"
         android:minHeight="25px"
         android:id="@+id/MazeView" />
+    <TextView
+        android:text="Background"
+        android:textAppearance="?android:attr/textAppearanceLarge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="25px"
+        android:minHeight="25px"
+        android:id="@+id/MazeBack" />
 </RelativeLayout>
