@@ -405,7 +405,7 @@ namespace Mazedly
                 yABS = 0;
             }
 
-            if (Y > 5 && Z > 5)
+            if (Y >= 10 && Z >= 10)
             {
                 Y = Y * -1;
             }
