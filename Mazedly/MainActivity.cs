@@ -14,6 +14,8 @@ using Android.Views;
 using Android.Graphics;
 using System.Threading.Tasks;
 using System.Net;
+using Android.Content.Res;
+using Android.Util;
 
 namespace Mazedly
 {
@@ -75,9 +77,23 @@ namespace Mazedly
             return base.OnOptionsItemSelected(item);
         }
 
+        private void FontScale()
+        {
+            Configuration configuration = Resources.Configuration;
+            var DisplayMetrics = Resources.DisplayMetrics;
+            configuration.FontScale = (float)1;
+            var DPI = (int)DisplayMetrics.Xdpi;
+            if (DPI >= 500){configuration.FontScale = (float)0.66;}
+            DisplayMetrics metrics = new DisplayMetrics();
+            WindowManager.DefaultDisplay.GetMetrics(metrics);
+            metrics.ScaledDensity = configuration.FontScale * metrics.Density;
+            BaseContext.ApplicationContext.CreateConfigurationContext(configuration); BaseContext.Resources.DisplayMetrics.SetTo(metrics);
+        }
+
         protected override void OnCreate(Bundle savedInstanceState)
         {
             //Creat Set View
+            FontScale();
             base.OnCreate(savedInstanceState);
             Xamarin.Essentials.Platform.Init(this, savedInstanceState);
             this.Window.SetFlags(WindowManagerFlags.KeepScreenOn, WindowManagerFlags.KeepScreenOn);
@@ -93,6 +109,7 @@ namespace Mazedly
             TextView Level = FindViewById<TextView>(Resource.Id.Level);
             RelativeLayout Layout = FindViewById<RelativeLayout>(Resource.Id.Layout);
             Chronometer Time = FindViewById<Chronometer>(Resource.Id.Time);
+            Toolbar TimeToolBar = FindViewById<Toolbar>(Resource.Id.TimeToolBar);
 
             //Set Font an Color
             Android.Graphics.Typeface Font = Android.Graphics.Typeface.CreateFromAsset(Assets, "PxPlus_TandyNew_225-2y.ttf");
@@ -104,16 +121,18 @@ namespace Mazedly
             HighScore.Typeface = Font;
             LevelText.Typeface = Font;
             Level.Typeface = Font;
-            Android.Graphics.Color RandomColor = Android.Graphics.Color.ParseColor("#" + (Guid.NewGuid().ToString()).Substring(0, 6));
-            Android.Graphics.Color RandomColorInvert = Android.Graphics.Color.Argb(255, 255 - RandomColor.R, 255 - RandomColor.G, 255 - RandomColor.B);
-            Layout.SetBackgroundColor(RandomColor);
-            Time.SetTextColor(RandomColorInvert);
-            TextTime.SetTextColor(RandomColorInvert);
-            MazeView.SetTextColor(RandomColorInvert);
-            HighScoreText.SetTextColor(RandomColorInvert);
-            HighScore.SetTextColor(RandomColorInvert);
-            LevelText.SetTextColor(RandomColorInvert);
-            Level.SetTextColor(RandomColorInvert);
+
+            SetColors();
+            Layout.SetBackgroundColor(Globals.Color1);
+            MazeView.SetTextColor(Globals.Color2);
+            TimeToolBar.SetBackgroundColor(Globals.Color2);
+            Time.SetTextColor(Globals.Color4);
+            TextTime.SetTextColor(Globals.Color4);
+            HighScoreText.SetTextColor(Globals.Color4);
+            HighScore.SetTextColor(Globals.Color4);
+            LevelText.SetTextColor(Globals.Color4);
+            Level.SetTextColor(Globals.Color4);
+            MazeBack.SetTextColor(Globals.Color3);
 
             //SizeText
             var metric = Resources.DisplayMetrics;
@@ -125,7 +144,7 @@ namespace Mazedly
             double fpc = fw * 100 / ((int)metric.DensityDpi / 10);
             fpc = Math.Round(fpc * 100) / 100;
             int SizeText = (int)fpc * (int)metric.Density;
-
+            
             MazeView.TextSize = SizeText;
             MazeBack.TextSize = SizeText;
             TextTime.TextSize = SizeText;
@@ -151,25 +170,24 @@ namespace Mazedly
             Globals.MazeList.ForEach(Item => MazeData = MazeData + Item);
             List<string> MazeChar = new List<string>();
             MazeChar.AddRange(MazeData.Select(Chars => Chars.ToString()));
-            List<string> MazeBackChar = new List<string>(MazeChar);
-            for (int i = 0; i < MazeBackChar.Count; i++)
+            List<string> ActionChar = new List<string>(MazeChar);
+            for (int i = 0; i < ActionChar.Count; i++)
             {
-                if (MazeBackChar[i] == "╬" || MazeBackChar[i] == "║" || MazeBackChar[i] == "═")
+                if (ActionChar[i] == "╬" || ActionChar[i] == "║" || ActionChar[i] == "═")
                 {
-                    MazeBackChar[i] = " ";
+                    ActionChar[i] = " ";
                 }
             }
-
 
             int BR = (int)(MazeChar.Count - (Start + 2));
             int BL = (int)(MazeChar.Count - ((Start * 2) - 2));
             int TR = (int)((Start * 2) - 3);
 
             //Set Char Position
-            MazeChar[BR] = "§";
-            MazeChar[BL] = "§";
-            MazeChar[TR] = "§";
-            MazeChar[Position] = "☺";
+            ActionChar[BR] = "§";
+            ActionChar[BL] = "§";
+            ActionChar[TR] = "§";
+            ActionChar[Position] = "☺";
 
             var Display = new StringBuilder();
             Display.Clear();
@@ -178,12 +196,12 @@ namespace Mazedly
 
             var DisplayBack = new StringBuilder();
             DisplayBack.Clear();
-            MazeBackChar.ForEach(Item => DisplayBack.Append(Item));
+            ActionChar.ForEach(Item => DisplayBack.Append(Item));
             MazeBack.Text = DisplayBack.ToString();
 
             //Prefrences
             string HighScoreValue = Preferences.Get("HighScore", "0");
-            HighScore.Text = HighScoreValue;
+            HighScore.Text = HighScoreValue + "s";
             string LevelValue = Preferences.Get("Level", "1");
             Level.Text = LevelValue;
 
@@ -204,20 +222,24 @@ namespace Mazedly
 
                 MazeView.TextSize = SizeText;
                 Globals.Reset = false;
-                Android.Graphics.Color RandomColor = Android.Graphics.Color.ParseColor("#" + (Guid.NewGuid().ToString()).Substring(0, 6));
-                Android.Graphics.Color RandomColorInvert = Android.Graphics.Color.Argb(255, 255 - RandomColor.R, 255 - RandomColor.G, 255 - RandomColor.B);
-                Layout.SetBackgroundColor(RandomColor);
-                MazeView.SetTextColor(RandomColorInvert);
-                TextTime.SetTextColor(RandomColorInvert);
-                Time.SetTextColor(RandomColorInvert);
-                HighScoreText.SetTextColor(RandomColorInvert);
-                HighScore.SetTextColor(RandomColorInvert);
-                LevelText.SetTextColor(RandomColorInvert);
-                Level.SetTextColor(RandomColorInvert);
+                
+                SetColors();
+                Layout.SetBackgroundColor(Globals.Color1);
+                TimeToolBar.SetBackgroundColor(Globals.Color2);
+                MazeView.SetTextColor(Globals.Color2);
+                TextTime.SetTextColor(Globals.Color4);
+                Time.SetTextColor(Globals.Color4);
+                HighScoreText.SetTextColor(Globals.Color4);
+                HighScore.SetTextColor(Globals.Color4);
+                LevelText.SetTextColor(Globals.Color4);
+                Level.SetTextColor(Globals.Color4);
+                MazeBack.SetTextColor(Globals.Color3);
 
                 Globals.MazeList.Clear();
                 MazeChar.Clear();
+                ActionChar.Clear();
                 Display.Clear();
+                DisplayBack.Clear();
                 Position = Start + 1;
                 MazeData = "";
                 MazeView.Text = "";
@@ -227,14 +249,25 @@ namespace Mazedly
 
                 Globals.MazeList.ForEach(Item => MazeData = MazeData + Item);
                 MazeChar.AddRange(MazeData.Select(Chars => Chars.ToString()));
+                ActionChar = new List<string>(MazeChar);
+                for (int i = 0; i < ActionChar.Count; i++)
+                {
+                    if (ActionChar[i] == "╬" || ActionChar[i] == "║" || ActionChar[i] == "═")
+                    {
+                        ActionChar[i] = " ";
+                    }
+                }
 
-                MazeChar[BR] = "§";
-                MazeChar[BL] = "§";
-                MazeChar[TR] = "§";
+                ActionChar[BR] = "§";
+                ActionChar[BL] = "§";
+                ActionChar[TR] = "§";
+                ActionChar[Position] = "☺";
 
-                MazeChar[Position] = "☺";
                 MazeChar.ForEach(Item => Display.Append(Item));
                 MazeView.Text = Display.ToString();
+                DisplayBack.Clear();
+                ActionChar.ForEach(Item => DisplayBack.Append(Item));
+                MazeBack.Text = DisplayBack.ToString();
             };
 
             SensorSpeed speed = SensorSpeed.Game;
@@ -255,10 +288,9 @@ namespace Mazedly
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
 
-
                     if (Globals.Direction == "D")
                     {
-                        MazeChar[Position] = " ";
+                        ActionChar[Position] = " ";
                         Position++;
 
                         if (MazeChar[Position] == "╬" || MazeChar[Position] == "║" || MazeChar[Position] == "═")
@@ -268,7 +300,7 @@ namespace Mazedly
                     }
                     else if (Globals.Direction == "S")
                     {
-                        MazeChar[Position] = " ";
+                        ActionChar[Position] = " ";
                         Position = Position + Start;
 
                         if (MazeChar[Position] == "╬" || MazeChar[Position] == "║" || MazeChar[Position] == "═")
@@ -278,7 +310,7 @@ namespace Mazedly
                     }
                     else if (Globals.Direction == "A")
                     {
-                        MazeChar[Position] = " ";
+                        ActionChar[Position] = " ";
                         Position--;
 
                         if (MazeChar[Position] == "╬" || MazeChar[Position] == "║" || MazeChar[Position] == "═")
@@ -288,7 +320,7 @@ namespace Mazedly
                     }
                     else if (Globals.Direction == "W")
                     {
-                        MazeChar[Position] = " ";
+                        ActionChar[Position] = " ";
                         Position = Position - Start;
 
                         if (MazeChar[Position] == "╬" || MazeChar[Position] == "║" || MazeChar[Position] == "═")
@@ -301,17 +333,17 @@ namespace Mazedly
                         //Do Nothiing
                     }
 
-                    MazeChar[Position] = "☺";
+                    ActionChar[Position] = "☺";
 
-                    if (MazeChar[Position] == MazeChar[BR])
+                    if (ActionChar[Position] == ActionChar[BR])
                     {
                         BRB = true;
                     }
-                    if (MazeChar[Position] == MazeChar[BL])
+                    if (ActionChar[Position] == ActionChar[BL])
                     {
                         BLB = true;
                     }
-                    if (MazeChar[Position] == MazeChar[TR])
+                    if (ActionChar[Position] == ActionChar[TR])
                     {
                         TRB = true;
                     }
@@ -329,7 +361,7 @@ namespace Mazedly
                     {
                         HighScoreValue = "0";
                         Preferences.Set("HiScore", HighScoreValue);
-                        HighScore.Text = HighScoreValue;
+                        HighScore.Text = HighScoreValue + "s";
                         Globals.ClearScore = false;
                     }
 
@@ -346,14 +378,14 @@ namespace Mazedly
                         Globals.Reset = true;
                         Time.Stop();
                         int NewScore = Convert.ToInt32(Math.Round(((SystemClock.ElapsedRealtime() - Time.Base) / 1000.0) - 0.5));
-                        int OldScore = Convert.ToInt32(HighScore.Text);
+                        int OldScore = Convert.ToInt32(HighScore.Text.Trim((char)115));
                         int LevelValueInt = Convert.ToInt32(Level.Text) + 1;
                         Level.Text = LevelValueInt.ToString();
                         Preferences.Set("Level", LevelValueInt.ToString());
 
                         if (NewScore < OldScore || OldScore == 0)
                         {
-                            HighScore.Text = NewScore.ToString();
+                            HighScore.Text = NewScore.ToString() + "s";
                             Preferences.Set("HighScore", NewScore.ToString());
                             Toast.MakeText(this, NewScore.ToString() + "s New Best!", ToastLength.Long).Show();
                         }
@@ -366,9 +398,11 @@ namespace Mazedly
                     else
                     {
                         Display.Clear();
-                        MazeView.TextSize = SizeText;
                         MazeChar.ForEach(Item => Display.Append(Item));
                         MazeView.Text = Display.ToString();
+                        DisplayBack.Clear();
+                        ActionChar.ForEach(Item => DisplayBack.Append(Item));
+                        MazeBack.Text = DisplayBack.ToString();
                     }
 
                 });
@@ -405,10 +439,10 @@ namespace Mazedly
                 yABS = 0;
             }
 
-            if (Y >= 10 && Z >= 10)
-            {
-                Y = Y * -1;
-            }
+            //if (Y > 10 && Z > 10)
+            //{
+            //    Y = Y * -1;
+            //}
 
             Globals.Largest = (Math.Max(Math.Max(xABS, yABS), zABS));
 
@@ -539,6 +573,32 @@ namespace Mazedly
             }
         }
 
+        public void SetColors()
+        {
+            Globals.Color1 = Android.Graphics.Color.ParseColor("#" + (Guid.NewGuid().ToString()).Substring(0, 6));
+            Globals.Color2 = Android.Graphics.Color.Argb(255, 255 - Globals.Color1.R, 255 - Globals.Color1.G, 255 - Globals.Color1.B);
+
+            int R3; int G3; int B3;
+            if (Globals.Color1.R >= 128){R3 = Globals.Color1.R - 128;}
+            else{R3 = Globals.Color1.R + 128;}
+            if (Globals.Color1.G >= 128){G3 = Globals.Color1.G - 128;}
+            else{G3 = Globals.Color1.G + 128;}
+            if (Globals.Color1.B >= 128){B3 = Globals.Color1.B - 128;}
+            else{B3 = Globals.Color1.B + 128;}
+
+            Globals.Color3 = Android.Graphics.Color.Argb(255, R3, G3, B3);
+
+            int R4; int G4; int B4;
+            if (Globals.Color2.R >= 128) { R4 = Globals.Color2.R - 128; }
+            else { R4 = Globals.Color2.R + 128; }
+            if (Globals.Color2.G >= 128) { G4 = Globals.Color2.G - 128; }
+            else { G4 = Globals.Color2.G + 128; }
+            if (Globals.Color2.B >= 128) { B4 = Globals.Color2.B - 128; }
+            else { B4 = Globals.Color2.B + 128; }
+
+            Globals.Color4 = Android.Graphics.Color.Argb(255, R4, G4, B4);
+        }
+
         public override void OnRequestPermissionsResult(int requestCode, string[] permissions, [GeneratedEnum] Android.Content.PM.Permission[] grantResults)
         {
             Xamarin.Essentials.Platform.OnRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -549,14 +609,18 @@ namespace Mazedly
 
     public static class Globals
     {
-        public static List<string> MazeList = new List<String>();
-        public static string Direction = "";
-        public static int Speed = 300;
-        public static int Largest = 0;
-        public static bool Reset = false;
-        public static bool Invert = false;
-        public static bool ClearScore = false;
-        public static bool ClearLevel = false;
+        public static List<string> MazeList { get; set; } = new List<String>();
+        public static string Direction { get; set; } = "";
+        public static int Speed { get; set; } = 300;
+        public static int Largest { get; set; } = 0;
+        public static bool Reset { get; set; } = false;
+        public static bool Invert { get; set; } = false;
+        public static bool ClearScore { get; set; } = false;
+        public static bool ClearLevel { get; set; } = false;
+        public static Android.Graphics.Color Color1 { get; set; } = Android.Graphics.Color.Black;
+        public static Android.Graphics.Color Color2 { get; set; } = Android.Graphics.Color.Black;
+        public static Android.Graphics.Color Color3 { get; set; } = Android.Graphics.Color.Black;
+        public static Android.Graphics.Color Color4 { get; set; } = Android.Graphics.Color.Black;
     }
 
     public static class Extensions
