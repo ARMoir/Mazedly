@@ -1,0 +1,69 @@
+
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true" android:id="@+id/Layout" >
+    <TextView
+        android:text="Maze"
+        android:textAppearance="?android:attr/textAppearanceLarge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:includeFontPadding="false" android:breakStrategy="simple" android:id="@+id/MazeView" />
+    <TextView
+        android:text="Background"
+        android:textAppearance="?android:attr/textAppearanceLarge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:includeFontPadding="false" android:breakStrategy="simple" android:id="@+id/MazeBack" />
+    <LinearLayout android:orientation="horizontal" android:gravity="center"
+        android:minHeight="?android:attr/actionBarSize"
+        android:minWidth="0dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/MazeBack"
+        android:id="@+id/TimeToolBar"
+        android:layout_centerHorizontal="true">
+        <TextView
+            android:text=" Level: "
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:id="@+id/LevelText" />
+        <TextView
+            android:text="0"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:id="@+id/Level" />
+        <TextView
+            android:text=" Time: "
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:id="@+id/TextTime" />
+        <Chronometer
+            android:text="00:00"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:id="@+id/Time" />
+        <TextView
+            android:text=" Best: "
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:id="@+id/HighScoreText" />
+        <TextView
+            android:text="0s"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:id="@+id/HighScore" />
+
+    </LinearLayout>
+</RelativeLayout>

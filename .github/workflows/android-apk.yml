@@ -1,0 +1,74 @@
+name: Android APK
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'Mazedly.Android/**'
+      - '.github/workflows/android-apk.yml'
+      - '.github/scripts/publish-android-release.sh'
+      - 'global.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mazedly-android-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.405'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Install .NET Android workload
+        run: |
+          dotnet --version
+          dotnet workload install android --skip-manifest-update
+          dotnet workload list
+          sdkmanager --version
+      - name: Build signed APK
+        run: |
+          dotnet build Mazedly.Android/Mazedly.Android.csproj -c Release -t:SignAndroidPackage -r android-arm64 -p:UseCurrentRuntimeIdentifier=false -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+          mkdir -p dist
+          apk=$(find Mazedly.Android/bin/Release -name '*-Signed.apk' -print -quit)
+          test -n "$apk"
+          cp "$apk" dist/Mazedly.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose dist/Mazedly.apk
+          (cd dist && sha256sum Mazedly.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mazedly-Android-APK
+          path: dist/
+          if-no-files-found: error
+
+  rolling-release:
+    name: Publish GitHub Release (latest)
+    if: github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Mazedly-Android-APK
+          path: publish
+      - name: Verify and publish replacement release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish-android-release.sh
