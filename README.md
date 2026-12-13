@@ -32,3 +32,7 @@ dotnet build Mazedly.Android/Mazedly.Android.csproj -c Release -t:SignAndroidPac
 ```
 
 Moir Studios: the overnight success story several years in the making.
+
+## Browser playground
+
+[Standalone HTML game](docs/index.html): download and open in a browser or serve the docs folder. Play using arrow keys, WASD or held direction buttons. The browser version approximates the Tandy display with a monospace font and substitutes directional controls for the Android accelerometer. GitHub Pages is not configured. No external dependencies.
