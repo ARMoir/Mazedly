@@ -166,8 +166,6 @@ namespace Mazedly
             // Fit the original 49-column, 31-row Tandy grid.
             var headers = new TextView[] { TextTime, Time, HighScoreText, HighScore, LevelText, Level };
             foreach (var header in headers) header.SetTextSize(ComplexUnitType.Sp, 14);
-            MazeView.IncludeFontPadding = false;
-            MazeBack.IncludeFontPadding = false;
             MazeView.SetHorizontallyScrolling(true);
             MazeBack.SetHorizontallyScrolling(true);
             Layout.LayoutChange += (sender, args) =>
